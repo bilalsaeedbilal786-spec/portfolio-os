@@ -1,0 +1,44 @@
+name: Build Portfolio OS for Hostinger
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Portfolio OS
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, bcmath, intl, gd, pdo_mysql, fileinfo
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Package application and public assets
+        run: bash deploy/package.sh --no-restore-dev
+
+      - name: Upload Hostinger deployment ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-os-hostinger
+          path: |
+            deploy/dist/app.zip
+            deploy/dist/public.zip
+          if-no-files-found: error
+          retention-days: 7
